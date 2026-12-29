@@ -1,0 +1,925 @@
+{
+  "tools": [
+    {
+      "name": "sw_status",
+      "description": "查看本机 SOLIDWORKS 2024 的进程、版本、活动文档、模板和插件工作目录。不会启动软件。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_start",
+      "description": "仅在需要时启动本机 SOLIDWORKS 2024，已有实例时不重复启动。提示启动中时稍后用 sw_status。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_inspect",
+      "description": "只读检查活动文档。读特征树、驱动尺寸 key、方程、实体体积、精确外形尺寸和圆柱面，装配体读零件位置，工程图读视图。单位为 mm、mm³ 或度。圆柱面不等于孔，需结合特征判断。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "活动文档的准确完整路径，未保存时用标题。先从 sw_status 取得。",
+            "maxLength": 260,
+            "minLength": 1
+          },
+          "detail": {
+            "type": "boolean",
+            "description": "默认 true；大型零件可用 false 省略特征、方程与圆柱面。"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 300,
+            "description": "最大特征数量，默认 80。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_open",
+      "description": "打开或切换到插件工作目录内已保存的原生文档，使用不带扩展名的文件名。工作目录以外的文档可以手动打开后用 sw_inspect。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "文件名，不含扩展名和路径。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "description": "默认 part",
+            "maxLength": 260,
+            "minLength": 1,
+            "enum": [
+              "part",
+              "assembly",
+              "drawing"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_view",
+      "description": "切换活动零件或装配体视角并缩放到合适大小。仅改变显示。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "活动文档的准确完整路径，未保存时用标题。先从 sw_status 取得。",
+            "maxLength": 260,
+            "minLength": 1
+          },
+          "view": {
+            "type": "string",
+            "description": "视图",
+            "maxLength": 260,
+            "minLength": 1,
+            "enum": [
+              "front",
+              "back",
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "isometric",
+              "trimetric",
+              "dimetric"
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "view"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_make_flange",
+      "description": "新建可编辑的圆盘、端盖、法兰或套筒，前视面圆心为原点，厚度朝 +Z。安装孔从 +X 起按圆周等距阵列，参数用毫米。生成后自动核对解析体积并保存。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工作目录内的新文件名，不含路径、扩展名，已有文件不会被覆盖。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "附加格式",
+              "maxLength": 260,
+              "minLength": 1,
+              "enum": [
+                "step",
+                "png",
+                "parasolid",
+                "stl"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 4,
+            "description": "默认只保存原生 SLDPRT。需要预览时加 png，交换模型加 step，STL 使用当前 SW 导出单位。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "true 只检查参数和路径，不建模，也不保存。"
+          },
+          "outside_mm": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 5000,
+            "description": "外径 mm"
+          },
+          "bore_mm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "中心通孔直径，0 或省略表示无中心孔。"
+          },
+          "thickness_mm": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 5000,
+            "description": "板厚，沿 +Z 拉伸。"
+          },
+          "hole_mm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "安装通孔直径。与孔距和数量配套，可整体省略。"
+          },
+          "pitch_mm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "分布圆直径，非半径。"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 96,
+            "description": "安装孔数，默认 0。"
+          }
+        },
+        "required": [
+          "name",
+          "outside_mm",
+          "thickness_mm"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_make_plate",
+      "description": "新建可编辑矩形安装板，原点在底面中心。可有中心通孔及四个对称安装孔，角孔由首孔的孔径与横纵半距联动。校核解析体积。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工作目录内的新文件名，不含路径、扩展名，已有文件不会被覆盖。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "附加格式",
+              "maxLength": 260,
+              "minLength": 1,
+              "enum": [
+                "step",
+                "png",
+                "parasolid",
+                "stl"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 4,
+            "description": "默认只保存原生 SLDPRT。需要预览时加 png，交换模型加 step，STL 使用当前 SW 导出单位。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "true 只检查参数和路径，不建模，也不保存。"
+          },
+          "width_mm": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 5000,
+            "description": "X 向全宽"
+          },
+          "height_mm": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 5000,
+            "description": "Y 向全高"
+          },
+          "thickness_mm": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 5000,
+            "description": "板厚，沿 +Z 拉伸。"
+          },
+          "bore_mm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "中心通孔直径，0 或省略表示无中心孔。"
+          },
+          "hole_mm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "安装通孔直径。与孔距和数量配套，可整体省略。"
+          },
+          "pitch_x_mm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "左右孔心的全间距 mm"
+          },
+          "pitch_y_mm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "上下孔心的全间距 mm"
+          }
+        },
+        "required": [
+          "name",
+          "width_mm",
+          "height_mm",
+          "thickness_mm"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_make_shaft",
+      "description": "沿 +Z 依序新建可编辑的阶梯轴或空心轴。后续段的起点由前段长度之和驱动。校核解析体积。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工作目录内的新文件名，不含路径、扩展名，已有文件不会被覆盖。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "附加格式",
+              "maxLength": 260,
+              "minLength": 1,
+              "enum": [
+                "step",
+                "png",
+                "parasolid",
+                "stl"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 4,
+            "description": "默认只保存原生 SLDPRT。需要预览时加 png，交换模型加 step，STL 使用当前 SW 导出单位。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "true 只检查参数和路径，不建模，也不保存。"
+          },
+          "bore_mm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "中心通孔直径，0 或省略表示无中心孔。"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "diameter_mm": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 5000,
+                  "description": "段直径"
+                },
+                "length_mm": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 5000,
+                  "description": "本段长度，不是累计坐标"
+                }
+              },
+              "required": [
+                "diameter_mm",
+                "length_mm"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 12,
+            "description": "从 Z=0 开始按顺序给出各轴段。"
+          }
+        },
+        "required": [
+          "name",
+          "segments"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_build_part",
+      "description": "用草图、拉伸、切除、圆角、倒角组合建模。仅单实体，毫米。默认新建。给 target 时从活动单配置已保存零件复制，无损增加特征。圆或矩形的 x_mm、y_mm 为中心坐标。多边形按顶点生成，可能欠定义。可选 expected_volume_mm3 进行体积验收。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工作目录内的新文件名，不含路径、扩展名，已有文件不会被覆盖。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "附加格式",
+              "maxLength": 260,
+              "minLength": 1,
+              "enum": [
+                "step",
+                "png",
+                "parasolid",
+                "stl"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 4,
+            "description": "默认只保存原生 SLDPRT。需要预览时加 png，交换模型加 step，STL 使用当前 SW 导出单位。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "true 只检查参数和路径，不建模，也不保存。"
+          },
+          "target": {
+            "type": "string",
+            "description": "活动文档的准确完整路径，未保存时用标题。先从 sw_status 取得。",
+            "maxLength": 260,
+            "minLength": 1
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "description": "加料、切除、圆角或 45 度倒角",
+                  "maxLength": 260,
+                  "minLength": 1,
+                  "enum": [
+                    "boss",
+                    "cut",
+                    "fillet",
+                    "chamfer"
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "description": "简短且唯一的特征名，可中文",
+                  "maxLength": 35,
+                  "minLength": 1
+                },
+                "plane": {
+                  "type": "string",
+                  "description": "默认 front，x/y 为草图内坐标。front 对应模型 XY 正向 +Z。",
+                  "maxLength": 260,
+                  "minLength": 1,
+                  "enum": [
+                    "front",
+                    "top",
+                    "right"
+                  ]
+                },
+                "shape": {
+                  "type": "string",
+                  "description": "截面，boss 和 cut 必填",
+                  "maxLength": 260,
+                  "minLength": 1,
+                  "enum": [
+                    "circle",
+                    "rectangle",
+                    "polygon"
+                  ]
+                },
+                "x_mm": {
+                  "type": "number",
+                  "minimum": -5000,
+                  "maximum": 5000,
+                  "description": "坐标 mm"
+                },
+                "y_mm": {
+                  "type": "number",
+                  "minimum": -5000,
+                  "maximum": 5000,
+                  "description": "坐标 mm"
+                },
+                "diameter_mm": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 5000,
+                  "description": "尺寸 mm"
+                },
+                "width_mm": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 5000,
+                  "description": "尺寸 mm"
+                },
+                "height_mm": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 5000,
+                  "description": "尺寸 mm"
+                },
+                "vertices_mm": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -5000,
+                      "maximum": 5000,
+                      "description": "坐标 mm"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "草图坐标 [x,y]"
+                  },
+                  "minItems": 3,
+                  "maxItems": 64,
+                  "description": "多边形有序顶点，不重复首点。"
+                },
+                "offset_mm": {
+                  "type": "number",
+                  "minimum": -5000,
+                  "maximum": 5000,
+                  "description": "起点离基准面的有符号偏移，沿法向为正。"
+                },
+                "depth_mm": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 5000,
+                  "description": "尺寸 mm"
+                },
+                "reverse": {
+                  "type": "boolean",
+                  "description": "沿草图法向反向。默认 false。"
+                },
+                "through_all": {
+                  "type": "boolean",
+                  "description": "只对 cut 有效。true 时从起点贯穿单侧，省略 depth_mm。"
+                },
+                "size_mm": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 5000,
+                  "description": "圆角半径或等距倒角边长"
+                },
+                "edge_points_mm": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -5000,
+                      "maximum": 5000,
+                      "description": "坐标 mm"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "description": "模型坐标 [x,y,z]，mm"
+                  },
+                  "minItems": 1,
+                  "maxItems": 32,
+                  "description": "每条待加工棱边上给一个内部点，不可在端点。"
+                }
+              },
+              "required": [
+                "op"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "description": "按先后依赖关系排列。第一步应为 boss，除非从已有零件复制。"
+          },
+          "expected_volume_mm3": {
+            "type": "number",
+            "minimum": 0.00001,
+            "maximum": 1000000000000,
+            "description": "若给出，体积不符时不保存。"
+          }
+        },
+        "required": [
+          "name",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_edit_copy",
+      "description": "按 sw_inspect 的线性尺寸 key 先检查旧值，再仅在新副本中改值、重建并回读。源文件必须是已保存、无未保存更改、单配置的独立 SLDPRT。默认预检，确认写入需 dry_run=false。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工作目录内的新文件名，不含路径、扩展名，已有文件不会被覆盖。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "附加格式",
+              "maxLength": 260,
+              "minLength": 1,
+              "enum": [
+                "step",
+                "png",
+                "parasolid",
+                "stl"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 4,
+            "description": "默认只保存原生 SLDPRT。需要预览时加 png，交换模型加 step，STL 使用当前 SW 导出单位。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "默认 true，仅验证参数；false 才生成副本。"
+          },
+          "target": {
+            "type": "string",
+            "description": "活动文档的准确完整路径，未保存时用标题。先从 sw_status 取得。",
+            "maxLength": 260,
+            "minLength": 1
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "精确名称，如 厚度@圆盘",
+                  "maxLength": 260,
+                  "minLength": 1
+                },
+                "old_mm": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 5000,
+                  "description": "当前长度 mm"
+                },
+                "new_mm": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 5000,
+                  "description": "目标长度 mm"
+                }
+              },
+              "required": [
+                "key",
+                "old_mm",
+                "new_mm"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 32,
+            "description": "仅可修改驱动尺寸。从动尺寸请改对应的驱动参数。"
+          }
+        },
+        "required": [
+          "target",
+          "name",
+          "changes"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_export",
+      "description": "从活动文档导出到工作目录。零件支持 STEP、PNG、Parasolid、STL，装配支持 STEP、PNG，工程图支持 PDF、PNG。PNG 使用当前视角。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "活动文档的准确完整路径，未保存时用标题。先从 sw_status 取得。",
+            "maxLength": 260,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "工作目录内的新文件名，不含路径、扩展名，已有文件不会被覆盖。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "格式",
+              "maxLength": 260,
+              "minLength": 1,
+              "enum": [
+                "step",
+                "png",
+                "parasolid",
+                "stl",
+                "pdf"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 4,
+            "description": "目标格式，不写入已有文件。"
+          }
+        },
+        "required": [
+          "target",
+          "name",
+          "outputs"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_make_assembly",
+      "description": "用工作目录中已有的 SLDPRT 创建定位装配。组件按各自原点绝对坐标摆放，默认固定，不自动解算机械配合。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工作目录内的新文件名，不含路径、扩展名，已有文件不会被覆盖。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "part": {
+                  "type": "string",
+                  "description": "零件名，不含扩展名",
+                  "maxLength": 85,
+                  "minLength": 1
+                },
+                "origin_mm": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -5000,
+                    "maximum": 5000,
+                    "description": "坐标 mm"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "模型坐标 [x,y,z]，mm"
+                },
+                "rotation_deg": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": -360,
+                    "maximum": 360,
+                    "description": "角度"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "按固定 X、Y、Z 轴先后旋转，单位度。"
+                },
+                "fixed": {
+                  "type": "boolean",
+                  "description": "默认 true。"
+                }
+              },
+              "required": [
+                "part",
+                "origin_mm"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 32,
+            "description": "前置零件须位于工作目录。"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "附加格式",
+              "maxLength": 260,
+              "minLength": 1,
+              "enum": [
+                "png",
+                "step"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 2,
+            "description": "默认仅保存 SLDASM。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "true 只检查参数和路径，不建模，也不保存。"
+          }
+        },
+        "required": [
+          "name",
+          "components"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_check_interference",
+      "description": "对当前装配体运行 SOLIDWORKS 实体干涉检查，按共享体积判断，不包含公差分析。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "活动文档的准确完整路径，未保存时用标题。先从 sw_status 取得。",
+            "maxLength": 260,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sw_make_drawing",
+      "description": "从已保存的活动零件或装配体新建 A3 第一角法工程图视图底稿，提供三个投影视图和轴测视图。需后续补全标注、剖视和图签。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "活动文档的准确完整路径，未保存时用标题。先从 sw_status 取得。",
+            "maxLength": 260,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "工作目录内的新文件名，不含路径、扩展名，已有文件不会被覆盖。",
+            "maxLength": 85,
+            "minLength": 1
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "附加格式",
+              "maxLength": 260,
+              "minLength": 1,
+              "enum": [
+                "pdf",
+                "png"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 2,
+            "description": "默认仅 SLDDRW。"
+          }
+        },
+        "required": [
+          "target",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

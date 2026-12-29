@@ -1,0 +1,32 @@
+# Build products and local editors
+bin/
+obj/
+.vs/
+.vscode/
+*.exe
+*.dll
+*.pdb
+*.user
+*.suo
+*.log
+*.tmp
+.env
+.env.*
+Thumbs.db
+[Dd]esktop.ini
+
+# Local models, backups and office lock files
+~$*
+*.sldprt
+*.SLDPRT
+*.slddrw
+*.SLDDRW
+*.sldasm
+*.SLDASM
+*.sldprt.*
+*.slddrw.*
+*.sldasm.*
+*.dwg
+*.bak
+*.zip
+workspace/

@@ -1,0 +1,13 @@
+{
+  "name": "endcap",
+  "outside_mm": 100,
+  "thickness_mm": 10,
+  "bore_mm": 30,
+  "count": 4,
+  "pitch_mm": 70,
+  "hole_mm": 10,
+  "outputs": [
+    "png",
+    "step"
+  ]
+}
